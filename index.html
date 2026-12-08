@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detektif Kata Ceria - Lomba Literasi SD PID</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 35%, #f472b6 70%, #facc15 100%);
+      background-attachment: fixed;
+      color: #1e293b;
+      min-height: 100vh;
+      overflow-x: auto;
+      overflow-y: auto;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .card-ceria {
+      background: rgba(255, 255, 255, 0.95);
+      border: 4px solid #ffffff;
+      box-shadow: 0 18px 40px rgba(30, 27, 75, 0.22);
+    }
+
+    .board-scroll-container {
+      width: 100%;
+      max-height: 78vh;
+      overflow: auto;
+      border-radius: 1.5rem;
+      background: linear-gradient(180deg, #e0f2fe 0%, #fef9c3 100%);
+      border: 4px dashed #38bdf8;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .board-wrapper {
+      position: relative;
+      display: inline-block;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 10px;
+      border: 4px solid #f59e0b;
+      box-shadow: 0 12px 28px rgba(245, 158, 11, 0.28);
+      flex-shrink: 0;
+    }
+
+    .grid-board {
+      display: grid;
+      grid-template-columns: repeat(16, var(--cell-size, 44px));
+      grid-template-rows: repeat(16, var(--cell-size, 44px));
+      gap: 4px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .grid-cell {
+      width: var(--cell-size, 44px);
+      height: var(--cell-size, 44px);
+      font-size: calc(var(--cell-size, 44px) * 0.62);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      color: #1e1b4b;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 3px solid rgba(0, 0, 0, 0.12);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    /* Warna-warni pastel ceria pada tiap kotak huruf */
+    .cell-pastel-0 { background: #fef08a; }
+    .cell-pastel-1 { background: #bae6fd; }
+    .cell-pastel-2 { background: #fbcfe8; }
+    .cell-pastel-3 { background: #bbf7d0; }
+    .cell-pastel-4 { background: #ddd6fe; }
+    .cell-pastel-5 { background: #fed7aa; }
+
+    .grid-cell:hover {
+      transform: scale(1.07);
+      filter: brightness(0.96);
+    }
+
+    .grid-cell.cell-selected {
+      background: #f97316 !important;
+      color: #ffffff !important;
+      transform: scale(1.12) rotate(-2deg);
+      box-shadow: 0 0 0 4px #fef08a, 0 6px 14px rgba(249, 115, 22, 0.5);
+      z-index: 5;
+    }
+
+    .grid-cell.cell-found {
+      color: #0f172a !important;
+      font-weight: 900;
+    }
+
+    #highlight-canvas {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); background-color: #ef4444; color: #ffffff; }
+      50% { transform: scale(1.08); background-color: #facc15; color: #991b1b; }
+    }
+
+    .timer-urgent {
+      animation: pulseUrgent 0.7s infinite;
+    }
+
+    @keyframes bounceSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-bounce-slow {
+      animation: bounceSlow 2s infinite;
+    }
+  </style>
+</head>
+<body class="p-3 md:p-5">
+
+  <!-- ==================== SCREEN 1: SETUP ==================== -->
+  <section id="screen-setup" class="max-w-4xl mx-auto card-ceria rounded-[2rem] p-6 md:p-8 mt-2">
+    <div class="text-center mb-6">
+      <div class="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-white font-extrabold text-sm shadow-md mb-3 animate-bounce-slow">
+        🌈 LOMBA LITERASI SD • PAPAN INFORMASI DIGITAL 🎈
+      </div>
+      <h1 class="text-4xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-pink-500 to-amber-500 drop-shadow-sm">
+        DETEKTIF KATA CERIA
+      </h1>
+      <p class="text-slate-600 font-bold mt-2 text-base md:text-lg">
+        Temukan <span class="text-pink-600">30 Kata Tersembunyi</span> dalam waktu <span class="text-indigo-600">5 Menit</span>!
+      </p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5 mb-6">
+      <!-- Nama Regu -->
+      <div class="bg-sky-100 p-4 rounded-2xl border-2 border-sky-300">
+        <label class="block text-sm font-extrabold text-sky-800 mb-2">🏅 Nama Regu / Kelas</label>
+        <input id="input-team-name" type="text" value="Regu Bintang Ceria" placeholder="Contoh: Regu Pelangi / Kelas 4A"
+          class="w-full px-4 py-3 rounded-xl bg-white border-2 border-sky-400 text-slate-800 font-extrabold text-lg focus:outline-none focus:border-pink-500" />
+      </div>
+
+      <!-- Pilih Tema -->
+      <div class="bg-amber-100 p-4 rounded-2xl border-2 border-amber-300">
+        <label class="block text-sm font-extrabold text-amber-800 mb-2">🎨 Pilih Tema Kata</label>
+        <select id="select-theme" class="w-full px-4 py-3 rounded-xl bg-white border-2 border-amber-400 text-slate-800 font-extrabold text-lg focus:outline-none focus:border-pink-500">
+          <option value="alam">🌿 Alam & Pelangi</option>
+          <option value="sekolah">📚 Sekolah & Dongeng</option>
+          <option value="hewan">🦁 Dunia Satwa Lucu</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Pilih Level -->
+    <div class="mb-7">
+      <label class="block text-sm font-extrabold text-indigo-800 mb-3">🚀 Pilih Level Bermain</label>
+      <div class="grid md:grid-cols-2 gap-4">
+        <button type="button" id="btn-level-1" onclick="selectLevel(1)"
+          class="text-left p-5 rounded-2xl border-4 border-amber-400 bg-amber-100/80 shadow-md transition">
+          <div class="font-display text-2xl text-amber-700 font-bold">⭐ Level 1 (Kelas 1–3 SD)</div>
+          <p class="text-sm text-slate-700 font-bold mt-1">30 Kata (Mendatar & Menurun). Seru mencari dan mencoret kata warna-warni!</p>
+        </button>
+
+        <button type="button" id="btn-level-2" onclick="selectLevel(2)"
+          class="text-left p-5 rounded-2xl border-4 border-slate-200 bg-pink-50 hover:border-pink-400 transition">
+          <div class="font-display text-2xl text-pink-600 font-bold">🚀 Level 2 (Kelas 4–6 SD)</div>
+          <p class="text-sm text-slate-700 font-bold mt-1">30 Kata (+Miring/Diagonal & 2 Kata Emas 🌟) + Babak Merangkai Kalimat.</p>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tombol Uji Suara & Mulai -->
+    <div class="flex flex-col sm:flex-row gap-3">
+      <button type="button" onclick="testAllSounds()"
+        class="sm:w-1/3 py-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-display text-xl font-bold shadow-lg border-b-4 border-sky-700 active:translate-y-0.5 transition">
+        🔊 Tes Suara
+      </button>
+      <button type="button" onclick="startGame()"
+        class="sm:w-2/3 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 hover:brightness-105 text-white font-display text-2xl font-bold shadow-lg border-b-4 border-teal-700 active:translate-y-0.5 transition">
+        🎮 MULAI BERMAIN (05:00)
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 2: ARENA BERBURU KATA ==================== -->
+  <section id="screen-arena" class="hidden max-w-[1600px] mx-auto">
+    <!-- Top Sticky Bar -->
+    <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-4 border-amber-300 rounded-3xl px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+      <div class="flex items-center gap-2.5">
+        <span id="badge-team" class="px-4 py-1.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 font-extrabold text-white text-base md:text-lg shadow">
+          Regu Bintang Ceria
+        </span>
+        <span id="badge-level" class="px-3 py-1.5 rounded-2xl bg-amber-200 text-amber-900 font-extrabold text-sm">
+          ⭐ Level 1
+        </span>
+        <button type="button" id="btn-mute" onclick="toggleMute()"
+          class="px-3 py-1.5 rounded-2xl bg-pink-100 hover:bg-pink-200 text-pink-700 font-extrabold text-sm border-2 border-pink-300">
+          🔊 Suara ON
+        </button>
+      </div>
+
+      <!-- Timer 5 Menit -->
+      <div id="timer-box" class="px-6 py-1.5 rounded-2xl bg-indigo-600 text-white border-4 border-indigo-300 font-display text-2xl md:text-3xl font-bold shadow">
+        ⏰ <span id="timer-display">05:00</span>
+      </div>
+
+      <!-- Skor & Progres -->
+      <div class="flex items-center gap-4">
+        <div class="text-center bg-emerald-100 px-3 py-1 rounded-2xl border-2 border-emerald-300">
+          <div class="text-[11px] text-emerald-800 font-extrabold">DITEMUKAN</div>
+          <div class="font-display text-xl md:text-2xl font-bold text-emerald-600"><span id="found-count">0</span> / 30</div>
+        </div>
+        <div class="text-center bg-amber-100 px-3 py-1 rounded-2xl border-2 border-amber-300">
+          <div class="text-[11px] text-amber-800 font-extrabold">SKOR</div>
+          <div id="score-display" class="font-display text-xl md:text-2xl font-bold text-orange-600">0</div>
+        </div>
+        <button type="button" onclick="finishWordHunt()"
+          class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 hover:brightness-105 text-white font-extrabold text-sm md:text-base shadow border-b-4 border-rose-700">
+          Selesai 🏁
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Layout: Papan Kiri + Daftar 30 Kata Kanan -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Kolom Papan Huruf -->
+      <div class="lg:col-span-8 card-ceria rounded-3xl p-3 md:p-4">
+        <!-- Bilah Kontrol Zoom & Geser -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-gradient-to-r from-sky-100 via-indigo-100 to-pink-100 px-3 py-2 rounded-2xl border-2 border-indigo-200">
+          <div class="text-xs md:text-sm text-indigo-950 font-bold">
+            ✨ <strong>Cara Main:</strong> Ketuk <strong>huruf awal</strong> lalu <strong>huruf akhir</strong> (atau tarik garis). Geser kotak jika di-zoom!
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="changeZoom(-6)" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 font-extrabold text-slate-900 text-sm shadow">➖ Perkecil</button>
+            <span id="zoom-label" class="text-xs font-extrabold text-indigo-800 min-w-[44px] text-center">100%</span>
+            <button type="button" onclick="changeZoom(6)" class="px-3 py-1 rounded-xl bg-indigo-500 hover:bg-indigo-400 font-extrabold text-white text-sm shadow">➕ Perbesar</button>
+            <button type="button" onclick="resetZoom()" class="px-2.5 py-1 rounded-xl bg-white hover:bg-slate-100 font-extrabold text-slate-700 text-xs border border-slate-300">Reset</button>
+          </div>
+        </div>
+
+        <!-- Area Scrollable Papan Huruf -->
+        <div class="board-scroll-container" id="board-scroll-area">
+          <div class="board-wrapper" id="board-wrapper">
+            <canvas id="highlight-canvas"></canvas>
+            <div id="word-grid" class="grid-board"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kolom Daftar 30 Kata Target -->
+      <div class="lg:col-span-4 card-ceria rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-display text-2xl text-indigo-700 font-bold">🎯 Daftar 30 Kata</h2>
+          <button type="button" onclick="clearSelection()" class="text-xs px-3 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-extrabold border border-amber-400">
+            Batal Pilih
+          </button>
+        </div>
+        <div id="word-list-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 3: BABAK 2 RANGKAI KALIMAT (LEVEL 2) ==================== -->
+  <section id="screen-sentence" class="hidden max-w-5xl mx-auto card-ceria rounded-[2rem] p-6 md:p-8 mt-2">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-indigo-100 pb-4 mb-5">
+      <div>
+        <span class="px-4 py-1 rounded-full bg-pink-500 text-white text-xs font-extrabold">BABAK 2 • LEVEL 2</span>
+        <h2 class="font-display text-3xl text-indigo-800 font-bold mt-1">✍️ Rangkai Kalimat Ceria</h2>
+      </div>
+      <div class="text-right bg-amber-100 px-4 py-2 rounded-2xl border-2 border-amber-300">
+        <div class="text-xs text-amber-800 font-extrabold">SKOR SEMENTARA</div>
+        <div id="sentence-base-score" class="font-display text-3xl text-orange-600 font-bold">0</div>
+      </div>
+    </div>
+
+    <p class="text-slate-700 font-bold mb-3 text-base">
+      Pilih kata-kata temuan di bawah ini dan rangkai menjadi <strong>1–2 kalimat yang bagus dan bermakna</strong>:
+    </p>
+
+    <div id="found-words-chips" class="flex flex-wrap gap-2 p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 mb-5 max-h-44 overflow-y-auto"></div>
+
+    <textarea id="sentence-input" rows="4" oninput="evaluateSentence()"
+      placeholder="Ketik kalimat siswa di sini... (Kata yang dipakai otomatis berubah jadi hijau ceria!)"
+      class="w-full p-4 rounded-2xl bg-white border-4 border-indigo-300 focus:border-pink-500 text-slate-800 text-lg md:text-xl font-bold focus:outline-none mb-4"></textarea>
+
+    <div class="grid md:grid-cols-2 gap-4 mb-6">
+      <div class="p-4 rounded-2xl bg-emerald-100 border-2 border-emerald-300">
+        <div class="text-sm text-emerald-900 font-extrabold">Kata Temuan Terpakai (+15 poin/kata)</div>
+        <div id="used-words-count" class="font-display text-2xl text-emerald-700 font-bold mt-1">0 Kata (+0 Poin)</div>
+      </div>
+      <div class="p-4 rounded-2xl bg-amber-100 border-2 border-amber-300">
+        <div class="text-sm text-amber-900 font-extrabold mb-2">Bonus Bintang dari Juri</div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setJuryBonus(0, this)" class="jury-btn px-3 py-1.5 rounded-xl bg-orange-500 text-white font-extrabold text-sm shadow">+0</button>
+          <button type="button" onclick="setJuryBonus(20, this)" class="jury-btn px-3 py-1.5 rounded-xl bg-white text-amber-900 border border-amber-400 font-extrabold text-sm">+20 Bagus ⭐</button>
+          <button type="button" onclick="setJuryBonus(35, this)" class="jury-btn px-3 py-1.5 rounded-xl bg-white text-amber-900 border border-amber-400 font-extrabold text-sm">+35 Kreatif 🌟</button>
+          <button type="button" onclick="setJuryBonus(50, this)" class="jury-btn px-3 py-1.5 rounded-xl bg-white text-amber-900 border border-amber-400 font-extrabold text-sm">+50 Hebat 🏆</button>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" onclick="showFinalResult()"
+      class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 text-white font-display text-2xl font-bold shadow-lg border-b-4 border-pink-700">
+      🏆 TAMPILKAN HASIL AKHIR
+    </button>
+  </section>
+
+  <!-- ==================== SCREEN 4: HASIL AKHIR ==================== -->
+  <section id="screen-result" class="hidden max-w-3xl mx-auto card-ceria rounded-[2rem] p-6 md:p-8 text-center mt-4">
+    <div id="timeup-banner" class="hidden mb-4 px-5 py-2.5 rounded-2xl bg-rose-500 text-white font-display text-2xl font-bold shadow animate-bounce">
+      ⏰ TETOT! WAKTU 5 MENIT TELAH HABIS! ⏰
+    </div>
+
+    <div class="text-6xl mb-2 animate-bounce-slow">🎉🏆🌈</div>
+    <h2 id="result-team-name" class="font-display text-3xl md:text-5xl font-bold text-indigo-700">Regu Bintang Ceria</h2>
+    <p class="text-slate-600 font-bold mt-1 mb-6">Hebat sekali! Ini hasil petualangan literasi kalian:</p>
+
+    <div class="grid grid-cols-3 gap-3 mb-6">
+      <div class="p-4 rounded-2xl bg-emerald-100 border-2 border-emerald-300">
+        <div class="text-xs text-emerald-800 font-extrabold">KATA DITEMUKAN</div>
+        <div id="res-words" class="font-display text-2xl md:text-3xl text-emerald-600 font-bold mt-1">0 / 30</div>
+      </div>
+      <div class="p-4 rounded-2xl bg-sky-100 border-2 border-sky-300">
+        <div class="text-xs text-sky-800 font-extrabold">SISA WAKTU</div>
+        <div id="res-time" class="font-display text-2xl md:text-3xl text-sky-600 font-bold mt-1">00:00</div>
+      </div>
+      <div class="p-4 rounded-2xl bg-amber-100 border-2 border-amber-400">
+        <div class="text-xs text-amber-800 font-extrabold">TOTAL SKOR</div>
+        <div id="res-total-score" class="font-display text-2xl md:text-3xl text-orange-600 font-bold mt-1">0</div>
+      </div>
+    </div>
+
+    <div id="res-sentence-box" class="hidden text-left p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 mb-6">
+      <div class="text-xs font-extrabold text-indigo-700 mb-1">✍️ KALIMAT KARYA REGU:</div>
+      <p id="res-sentence-text" class="text-slate-800 text-lg font-bold italic"></p>
+    </div>
+
+    <button type="button" onclick="location.reload()"
+      class="px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-display text-2xl font-bold shadow-lg border-b-4 border-teal-700">
+      🔄 MAIN LAGI / REGU BERIKUTNYA
+    </button>
+  </section>
+
+  <script>
+    const GRID_SIZE = 16;
+    const TARGET_WORD_COUNT = 30;
+    const GAME_DURATION = 300; // 5 menit (300 detik)
+
+    const WORD_BANKS = {
+      alam: [
+        "GUNUNG","SUNGAI","HUTAN","PANTAI","PELANGI","AWAN","HUJAN","ANGIN","POHON","BUNGA",
+        "DAUN","AKAR","BATU","PASIR","OMBAK","LAUT","DANAU","LEMBAH","BUKIT","GUA",
+        "MATAHARI","BULAN","BINTANG","LANGIT","EMBUN","KABUT","PETIR","KILAT","TANAH","LUMUT",
+        "RUMPUT","BAMBU","ROTAN","KARANG","PULAU","TELUK","MUARA","MATA","AIR","UDARA",
+        "API","ASAP","BARA","SALJU","ES","GERIMIS","BADAI","TOPAZ","BERLIAN","EMAS"
+      ],
+      sekolah: [
+        "BUKU","PENA","PENSIL","PENGHAPUS","PENGGARIS","TAS","MEJA","KURSI","PAPAN","KAPUR",
+        "SPIDOL","KELAS","GURU","MURID","SISWA","KEPALA","PERPUSTAKAAN","KANTIN","LAPANGAN","BENDERA",
+        "UPACARA","BELAJAR","MEMBACA","MENULIS","MENGHITUNG","MENGGAMBAR","MEWARNAI","BERNYANYI","PUISI","CERITA",
+        "DONGENG","KAMUS","ATLAS","GLOBE","PETA","KOMPUTER","LAYAR","JENDELA","PINTU","ATAP",
+        "LANTAI","DINDING","JAM","LONCENG","PIALA","MEDALI","SERTIFIKAT","NILAI","UJIAN","PRESTASI"
+      ],
+      hewan: [
+        "GAJAH","HARIMAU","SINGA","JERAPAH","ZEBRA","MONYET","ORANGUTAN","KOMODO","BUAYA","PENYU",
+        "KURA","ULAR","KATAK","IKAN","PAUS","HIU","LUMBA","GURITA","UBUR","KEPITING",
+        "UDANG","KERANG","ELANG","GARUDA","MERPATI","BEBEK","AYAM","ANGSA","BURUNG","KUPU",
+        "LEBAH","SEMUT","BELALANG","CAPUNG","LABA","KUCING","ANJING","KELINCI","KAMBING","SAPI",
+        "KERBAU","KUDA","DOMBA","RUSA","KANCIL","BERUANG","PANDA","KOALA","KANGURU","PINGUIN"
+      ]
+    };
+
+    const HIGHLIGHT_COLORS = [
+      "rgba(250, 204, 21, 0.65)",
+      "rgba(52, 211, 153, 0.65)",
+      "rgba(56, 189, 248, 0.65)",
+      "rgba(244, 114, 182, 0.65)",
+      "rgba(167, 139, 250, 0.65)",
+      "rgba(251, 146, 60, 0.65)"
+    ];
+
+    let selectedLevel = 1;
+    let cellSize = 44;
+    let boardMatrix = [];
+    let placedWords = [];
+    let foundWords = new Set();
+    let goldenWords = new Set();
+    let foundLines = [];
+    let startCell = null;
+    let isDragging = false;
+    let timeLeft = GAME_DURATION;
+    let timerInterval = null;
+    let baseScore = 0;
+    let sentenceBonus = 0;
+    let juryBonus = 0;
+    let isMuted = false;
+    let isTimeUp = false;
+
+    // ==================== AUDIO ENGINE CERIA ====================
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function ensureAudio() {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playNote(freq, type = "sine", startTime = 0, duration = 0.15, vol = 0.2) {
+      if (isMuted) return;
+      ensureAudio();
+      const now = audioCtx.currentTime + startTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    // Suara klik huruf
+    function playClickSound() {
+      playNote(587.33, "sine", 0, 0.09, 0.2); // D5
+    }
+
+    // Suara salah / batal
+    function playWrongSound() {
+      playNote(220, "triangle", 0, 0.12, 0.18);
+      playNote(185, "triangle", 0.1, 0.16, 0.18);
+    }
+
+    // Suara kata ditemukan (cling ceria!)
+    function playFoundSound() {
+      playNote(523.25, "sine", 0, 0.12, 0.24);    // C5
+      playNote(659.25, "sine", 0.08, 0.12, 0.24); // E5
+      playNote(783.99, "sine", 0.16, 0.22, 0.26); // G5
+    }
+
+    // Suara Kata Emas ditemukan (fanfare spesial!)
+    function playGoldenSound() {
+      playNote(523.25, "triangle", 0, 0.1, 0.26);
+      playNote(659.25, "triangle", 0.08, 0.1, 0.26);
+      playNote(783.99, "triangle", 0.16, 0.1, 0.26);
+      playNote(1046.5, "sine", 0.24, 0.35, 0.3);
+    }
+
+    // Suara mulai permainan
+    function playStartSound() {
+      playNote(440, "triangle", 0, 0.12, 0.22);
+      playNote(554.37, "triangle", 0.11, 0.12, 0.22);
+      playNote(659.25, "triangle", 0.22, 0.12, 0.22);
+      playNote(880, "sine", 0.33, 0.3, 0.26);
+    }
+
+    // Suara detak 10 detik terakhir
+    function playTickSound() {
+      playNote(880, "square", 0, 0.06, 0.12);
+    }
+
+    // Suara WAKTU HABIS (Bel Tetot + Nada Selesai!)
+    function playTimeUpSound() {
+      if (isMuted) return;
+      ensureAudio();
+      // Bunyi "TET-TOT!" tegas namun ramah anak
+      playNote(392.00, "sawtooth", 0.0, 0.28, 0.28);  // G4
+      playNote(261.63, "sawtooth", 0.32, 0.55, 0.30); // C4
+      // Disusul nada lonceng penutup
+      playNote(523.25, "triangle", 0.95, 0.18, 0.22);
+      playNote(493.88, "triangle", 1.15, 0.18, 0.22);
+      playNote(440.00, "triangle", 1.35, 0.35, 0.22);
+    }
+
+    // Suara Kemenangan Akhir
+    function playVictorySound() {
+      playNote(523.25, "triangle", 0.0, 0.14, 0.25);
+      playNote(659.25, "triangle", 0.14, 0.14, 0.25);
+      playNote(783.99, "triangle", 0.28, 0.14, 0.25);
+      playNote(1046.50, "sine", 0.42, 0.45, 0.3);
+    }
+
+    function testAllSounds() {
+      playFoundSound();
+      setTimeout(() => playTimeUpSound(), 500);
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const btn = document.getElementById("btn-mute");
+      btn.textContent = isMuted ? "🔇 Suara OFF" : "🔊 Suara ON";
+      if (!isMuted) playClickSound();
+    }
+
+    function selectLevel(lvl) {
+      playClickSound();
+      selectedLevel = lvl;
+      const b1 = document.getElementById("btn-level-1");
+      const b2 = document.getElementById("btn-level-2");
+      if (lvl === 1) {
+        b1.className = "text-left p-5 rounded-2xl border-4 border-amber-400 bg-amber-100/80 shadow-md transition";
+        b2.className = "text-left p-5 rounded-2xl border-4 border-slate-200 bg-pink-50 hover:border-pink-400 transition";
+      } else {
+        b2.className = "text-left p-5 rounded-2xl border-4 border-pink-400 bg-pink-100/80 shadow-md transition";
+        b1.className = "text-left p-5 rounded-2xl border-4 border-slate-200 bg-amber-50 hover:border-amber-400 transition";
+      }
+    }
+
+    function changeZoom(delta) {
+      playClickSound();
+      cellSize = Math.max(28, Math.min(86, cellSize + delta));
+      applyCellSize();
+    }
+
+    function resetZoom() {
+      cellSize = window.innerWidth < 768 ? 34 : 44;
+      applyCellSize();
+    }
+
+    function applyCellSize() {
+      document.documentElement.style.setProperty("--cell-size", `${cellSize}px`);
+      const pct = Math.round((cellSize / 44) * 100);
+      document.getElementById("zoom-label").textContent = `${pct}%`;
+      redrawCanvas();
+    }
+
+    function startGame() {
+      playStartSound();
+      isTimeUp = false;
+      const teamName = document.getElementById("input-team-name").value.trim() || "Regu Bintang Ceria";
+      const theme = document.getElementById("select-theme").value;
+
+      document.getElementById("badge-team").textContent = `🏅 ${teamName}`;
+      document.getElementById("badge-level").textContent = selectedLevel === 1 ? "⭐ Level 1 (Kelas 1–3)" : "🚀 Level 2 (Kelas 4–6)";
+
+      resetZoom();
+      generateBoard(theme);
+      renderBoard();
+      renderWordList();
+
+      foundWords.clear();
+      foundLines = [];
+      baseScore = 0;
+      timeLeft = GAME_DURATION;
+      document.getElementById("timer-box").classList.remove("timer-urgent");
+      updateHUD();
+
+      document.getElementById("screen-setup").classList.add("hidden");
+      document.getElementById("screen-arena").classList.remove("hidden");
+
+      redrawCanvas();
+      startTimer();
+    }
+
+    function generateBoard(theme) {
+      const rawWords = [...WORD_BANKS[theme]].filter(w => w.length >= 3 && w.length <= 10);
+      const directions = selectedLevel === 1
+        ? [[0, 1], [1, 0]]
+        : [[0, 1], [1, 0], [1, 1], [-1, 1]];
+
+      let bestMatrix = null;
+      let bestPlaced = [];
+
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const matrix = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(""));
+        const shuffled = [...rawWords].sort(() => Math.random() - 0.5);
+        const placed = [];
+
+        for (const word of shuffled) {
+          if (placed.length >= TARGET_WORD_COUNT) break;
+          if (placed.some(p => p.word === word)) continue;
+
+          const coords = tryPlaceWord(matrix, word, directions);
+          if (coords) {
+            placed.push({ word, coords });
+          }
+        }
+
+        if (placed.length > bestPlaced.length) {
+          bestPlaced = placed;
+          bestMatrix = matrix;
+        }
+        if (bestPlaced.length === TARGET_WORD_COUNT) break;
+      }
+
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (!bestMatrix[r][c]) {
+            bestMatrix[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
+          }
+        }
+      }
+
+      boardMatrix = bestMatrix;
+      placedWords = bestPlaced;
+
+      goldenWords.clear();
+      if (selectedLevel === 2 && placedWords.length >= 2) {
+        const shuffledPlaced = [...placedWords].sort(() => Math.random() - 0.5);
+        goldenWords.add(shuffledPlaced[0].word);
+        goldenWords.add(shuffledPlaced[1].word);
+      }
+    }
+
+    function tryPlaceWord(matrix, word, directions) {
+      const candidates = [];
+      for (const [dr, dc] of directions) {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const endR = r + dr * (word.length - 1);
+            const endC = c + dc * (word.length - 1);
+            if (endR < 0 || endR >= GRID_SIZE || endC < 0 || endC >= GRID_SIZE) continue;
+
+            let valid = true;
+            let overlaps = 0;
+            for (let i = 0; i < word.length; i++) {
+              const nr = r + dr * i;
+              const nc = c + dc * i;
+              const existing = matrix[nr][nc];
+              if (existing !== "" && existing !== word[i]) {
+                valid = false;
+                break;
+              }
+              if (existing === word[i]) overlaps++;
+            }
+
+            if (valid) {
+              candidates.push({ r, c, dr, dc, overlaps });
+            }
+          }
+        }
+      }
+
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => b.overlaps - a.overlaps + (Math.random() - 0.5));
+      const chosen = candidates[0];
+      const coords = [];
+
+      for (let i = 0; i < word.length; i++) {
+        const nr = chosen.r + chosen.dr * i;
+        const nc = chosen.c + chosen.dc * i;
+        matrix[nr][nc] = word[i];
+        coords.push({ r: nr, c: nc });
+      }
+      return coords;
+    }
+
+    function renderBoard() {
+      const gridEl = document.getElementById("word-grid");
+      gridEl.innerHTML = "";
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cell = document.createElement("div");
+          const pastelIdx = (r + c) % 6;
+          cell.className = `grid-cell cell-pastel-${pastelIdx}`;
+          cell.textContent = boardMatrix[r][c];
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          cell.addEventListener("click", () => handleCellClick(r, c));
+          cell.addEventListener("pointerdown", () => { isDragging = true; });
+          cell.addEventListener("pointerup", () => {
+            if (isDragging && startCell && (startCell.r !== r || startCell.c !== c)) {
+              checkWordBetween(startCell, { r, c });
+            }
+            isDragging = false;
+          });
+
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    function handleCellClick(r, c) {
+      if (!startCell) {
+        startCell = { r, c };
+        highlightStartCell(r, c);
+        playClickSound();
+      } else if (startCell.r === r && startCell.c === c) {
+        clearSelection();
+      } else {
+        checkWordBetween(startCell, { r, c });
+      }
+    }
+
+    function highlightStartCell(r, c) {
+      document.querySelectorAll(".grid-cell").forEach(el => el.classList.remove("cell-selected"));
+      const target = document.querySelector(`.grid-cell[data-r="${r}"][data-c="${c}"]`);
+      if (target) target.classList.add("cell-selected");
+    }
+
+    function clearSelection() {
+      startCell = null;
+      document.querySelectorAll(".grid-cell").forEach(el => el.classList.remove("cell-selected"));
+    }
+
+    function checkWordBetween(start, end) {
+      const dr = Math.sign(end.r - start.r);
+      const dc = Math.sign(end.c - start.c);
+      const diffR = Math.abs(end.r - start.r);
+      const diffC = Math.abs(end.c - start.c);
+
+      if (diffR !== 0 && diffC !== 0 && diffR !== diffC) {
+        playWrongSound();
+        clearSelection();
+        return;
+      }
+
+      const steps = Math.max(diffR, diffC);
+      let formed = "";
+      const path = [];
+      for (let i = 0; i <= steps; i++) {
+        const nr = start.r + dr * i;
+        const nc = start.c + dc * i;
+        formed += boardMatrix[nr][nc];
+        path.push({ r: nr, c: nc });
+      }
+
+      const reversed = formed.split("").reverse().join("");
+      const matched = placedWords.find(p =>
+        !foundWords.has(p.word) && (p.word === formed || p.word === reversed)
+      );
+
+      if (matched) {
+        foundWords.add(matched.word);
+        const color = HIGHLIGHT_COLORS[foundLines.length % HIGHLIGHT_COLORS.length];
+        foundLines.push({ start: path[0], end: path[path.length - 1], color });
+
+        path.forEach(pt => {
+          const cellEl = document.querySelector(`.grid-cell[data-r="${pt.r}"][data-c="${pt.c}"]`);
+          if (cellEl) cellEl.classList.add("cell-found");
+        });
+
+        const isGold = goldenWords.has(matched.word);
+        baseScore += isGold ? 20 : 10;
+
+        if (isGold) {
+          playGoldenSound();
+        } else {
+          playFoundSound();
+        }
+
+        renderWordList();
+        updateHUD();
+        redrawCanvas();
+
+        if (foundWords.size === placedWords.length) {
+          setTimeout(finishWordHunt, 650);
+        }
+      } else {
+        playWrongSound();
+      }
+
+      clearSelection();
+    }
+
+    function redrawCanvas() {
+      const gridEl = document.getElementById("word-grid");
+      const canvas = document.getElementById("highlight-canvas");
+      if (!gridEl || !canvas) return;
+
+      canvas.width = gridEl.offsetWidth;
+      canvas.height = gridEl.offsetHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const step = cellSize + 4; // cellSize + gap 4px
+      foundLines.forEach(line => {
+        const x1 = line.start.c * step + cellSize / 2;
+        const y1 = line.start.r * step + cellSize / 2;
+        const x2 = line.end.c * step + cellSize / 2;
+        const y2 = line.end.r * step + cellSize / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = cellSize * 0.74;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      });
+    }
+
+    function renderWordList() {
+      const container = document.getElementById("word-list-container");
+      container.innerHTML = "";
+
+      const badgeColors = [
+        "bg-sky-100 border-sky-300 text-sky-900",
+        "bg-pink-100 border-pink-300 text-pink-900",
+        "bg-violet-100 border-violet-300 text-violet-900",
+        "bg-orange-100 border-orange-300 text-orange-900"
+      ];
+
+      placedWords.forEach((item, idx) => {
+        const isFound = foundWords.has(item.word);
+        const isGold = goldenWords.has(item.word);
+        const badge = document.createElement("div");
+
+        if (isFound) {
+          badge.className = "px-2.5 py-1.5 rounded-xl bg-emerald-200 border-2 border-emerald-400 text-emerald-800 line-through font-extrabold text-xs md:text-sm text-center";
+        } else if (isGold) {
+          badge.className = "px-2.5 py-1.5 rounded-xl bg-amber-300 border-2 border-amber-500 text-amber-950 font-black text-xs md:text-sm text-center shadow-sm";
+        } else {
+          const colorCls = badgeColors[idx % badgeColors.length];
+          badge.className = `px-2.5 py-1.5 rounded-xl border-2 font-extrabold text-xs md:text-sm text-center ${colorCls}`;
+        }
+
+        badge.textContent = isGold ? `🌟 ${item.word}` : item.word;
+        container.appendChild(badge);
+      });
+    }
+
+    function updateHUD() {
+      document.getElementById("found-count").textContent = foundWords.size;
+      document.getElementById("score-display").textContent = baseScore;
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        const mins = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+        const secs = String(timeLeft % 60).padStart(2, "0");
+        document.getElementById("timer-display").textContent = `${mins}:${secs}`;
+
+        if (timeLeft <= 30 && timeLeft > 0) {
+          document.getElementById("timer-box").classList.add("timer-urgent");
+        }
+
+        // Bunyi detak hitung mundur 10 detik terakhir
+        if (timeLeft <= 10 && timeLeft > 0) {
+          playTickSound();
+        }
+
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          document.getElementById("timer-display").textContent = "00:00";
+          clearInterval(timerInterval);
+          isTimeUp = true;
+          playTimeUpSound(); // Bunyi TET-TOT waktu habis!
+          finishWordHunt(true);
+        }
+      }, 1000);
+    }
+
+    function finishWordHunt(triggeredByTimeout = false) {
+      clearInterval(timerInterval);
+      if (!triggeredByTimeout) {
+        playVictorySound();
+      }
+      document.getElementById("screen-arena").classList.add("hidden");
+
+      if (selectedLevel === 2) {
+        document.getElementById("sentence-base-score").textContent = baseScore;
+        renderFoundChips();
+        document.getElementById("screen-sentence").classList.remove("hidden");
+      } else {
+        showFinalResult();
+      }
+    }
+
+    function renderFoundChips() {
+      const container = document.getElementById("found-words-chips");
+      container.innerHTML = "";
+      if (foundWords.size === 0) {
+        container.innerHTML = `<span class="text-slate-500 font-bold italic">Belum ada kata yang ditemukan.</span>`;
+        return;
+      }
+
+      foundWords.forEach(word => {
+        const chip = document.createElement("span");
+        chip.id = `chip-${word}`;
+        chip.className = "px-3.5 py-1.5 rounded-full bg-indigo-100 text-indigo-900 font-extrabold text-sm border-2 border-indigo-300";
+        chip.textContent = word;
+        container.appendChild(chip);
+      });
+    }
+
+    function evaluateSentence() {
+      const text = document.getElementById("sentence-input").value.toUpperCase();
+      let usedCount = 0;
+
+      foundWords.forEach(word => {
+        const chip = document.getElementById(`chip-${word}`);
+        const regex = new RegExp(`\\b${word}\\b`, "i");
+        if (regex.test(text)) {
+          usedCount++;
+          if (chip) chip.className = "px-3.5 py-1.5 rounded-full bg-emerald-400 text-emerald-950 font-black text-sm border-2 border-emerald-600 shadow";
+        } else {
+          if (chip) chip.className = "px-3.5 py-1.5 rounded-full bg-indigo-100 text-indigo-900 font-extrabold text-sm border-2 border-indigo-300";
+        }
+      });
+
+      sentenceBonus = usedCount * 15;
+      document.getElementById("used-words-count").textContent = `${usedCount} Kata (+${sentenceBonus} Poin)`;
+    }
+
+    function setJuryBonus(val, btnEl) {
+      playClickSound();
+      juryBonus = val;
+      document.querySelectorAll(".jury-btn").forEach(b => {
+        b.className = "jury-btn px-3 py-1.5 rounded-xl bg-white text-amber-900 border border-amber-400 font-extrabold text-sm";
+      });
+      btnEl.className = "jury-btn px-3 py-1.5 rounded-xl bg-orange-500 text-white font-extrabold text-sm shadow";
+    }
+
+    function showFinalResult() {
+      playVictorySound();
+      document.getElementById("screen-sentence").classList.add("hidden");
+      document.getElementById("screen-result").classList.remove("hidden");
+
+      if (isTimeUp) {
+        document.getElementById("timeup-banner").classList.remove("hidden");
+      }
+
+      const teamName = document.getElementById("input-team-name").value.trim() || "Regu Bintang Ceria";
+      const mins = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+      const secs = String(timeLeft % 60).padStart(2, "0");
+      const total = baseScore + sentenceBonus + juryBonus;
+
+      document.getElementById("result-team-name").textContent = `🏅 ${teamName}`;
+      document.getElementById("res-words").textContent = `${foundWords.size} / ${placedWords.length}`;
+      document.getElementById("res-time").textContent = `${mins}:${secs}`;
+      document.getElementById("res-total-score").textContent = total;
+
+      if (selectedLevel === 2) {
+        const sentenceText = document.getElementById("sentence-input").value.trim();
+        document.getElementById("res-sentence-box").classList.remove("hidden");
+        document.getElementById("res-sentence-text").textContent = sentenceText || "(Tidak menuliskan kalimat)";
+      }
+    }
+  </script>
+</body>
+</html>
